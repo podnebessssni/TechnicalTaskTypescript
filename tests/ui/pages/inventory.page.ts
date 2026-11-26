@@ -8,12 +8,12 @@ export class InventoryPage {
   readonly prices: Locator;
 
   constructor(private readonly page: Page) {
-    this.productCards = page.locator("//*[@class='inventory_item']");
-    this.sortSelect = page.locator('//*[@data-test="product-sort-container"]');
+    this.productCards = page.getByTestId("inventory-item");
+    this.sortSelect = page.getByTestId("product-sort-container");
     // Current Sauce Demo renders the cart control as a button, e.g. "Cart, empty".
     this.cartLink = page.getByRole("button", { name: /^Cart(?:,|$)/ });
-    this.cartBadge = page.locator("//*[@class='shopping_cart_badge']");
-    this.prices = page.locator("//*[@class='inventory_item_price']");
+    this.cartBadge = page.getByTestId("shopping-cart-badge");
+    this.prices = page.getByTestId("inventory-item-price");
   }
 
   async expectLoaded() {
@@ -22,10 +22,9 @@ export class InventoryPage {
   }
 
   async openProduct(name: string) {
-    // Product names are buttons with an accessible "View details for …" name.
-    await this.page
-      .locator("//*[@class='inventory_item_description']")
-      .getByRole("button", { name: `View details for ${name}` })
+    await this.productCards
+      .filter({ hasText: name })
+      .getByTestId(/-title-link$/)
       .click();
   }
 
@@ -48,7 +47,7 @@ export class InventoryPage {
   async getProductPrice(name: string) {
     const priceText = await this.productCards
       .filter({ hasText: name })
-      .locator('[data-test="inventory-item-price"]')
+      .getByTestId("inventory-item-price")
       .innerText();
     return Math.round(Number(priceText.replace("$", "")) * 100);
   }

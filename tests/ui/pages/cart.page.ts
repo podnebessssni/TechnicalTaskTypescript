@@ -4,7 +4,7 @@ export class CartPage {
   readonly items: Locator;
 
   constructor(private readonly page: Page) {
-    this.items = page.locator("//*[@class='cart_item']");
+    this.items = page.getByTestId("inventory-item");
   }
 
   async expectProduct(name: string) {

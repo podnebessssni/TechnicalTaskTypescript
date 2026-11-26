@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type APIRequestContext } from "@playwright/test";
 
 const baseURL =
   process.env.BOOKER_API_URL ?? "https://restful-booker.herokuapp.com";
@@ -25,29 +25,57 @@ const booking: Booking = {
   additionalneeds: "Breakfast",
 };
 
-test.describe("Restful Booker API", () => {
-  test("should complete the booking lifecycle", async ({ request }) => {
-    const authResponse = await request.post(`${baseURL}/auth`, {
-      headers,
-      data: {
-        username: process.env.BOOKER_USERNAME ?? "admin",
-        password: process.env.BOOKER_PASSWORD ?? "password123",
-      },
-    });
-    expect(authResponse.status()).toBe(200);
-    const { token } = (await authResponse.json()) as { token: string };
-    expect(token).toBeTruthy();
-    const authHeaders = { ...headers, Cookie: `token=${token}` };
+type AuthHeaders = typeof headers & { Cookie: string };
+type CreatedBooking = { id: number; authHeaders: AuthHeaders; deleted: boolean };
+const createdBookings = new Map<string, CreatedBooking>();
 
-    const createResponse = await request.post(`${baseURL}/booking`, {
-      headers,
-      data: booking,
-    });
-    expect(createResponse.status()).toBe(200);
-    const { bookingid } = (await createResponse.json()) as {
-      bookingid: number;
-    };
-    expect(bookingid).toBeGreaterThan(0);
+async function authenticate(request: APIRequestContext) {
+  const response = await request.post(`${baseURL}/auth`, {
+    headers,
+    data: {
+      username: process.env.BOOKER_USERNAME ?? "admin",
+      password: process.env.BOOKER_PASSWORD ?? "password123",
+    },
+  });
+  expect(response.status()).toBe(200);
+  const { token } = (await response.json()) as { token: string };
+  expect(token).toBeTruthy();
+  return { ...headers, Cookie: `token=${token}` };
+}
+
+async function registerBooking(
+  request: APIRequestContext,
+  testId: string,
+  authHeaders: CreatedBooking["authHeaders"],
+) {
+  const response = await request.post(`${baseURL}/booking`, {
+    headers,
+    data: booking,
+  });
+  const { bookingid } = (await response.json()) as { bookingid: number };
+  if (bookingid > 0) {
+    createdBookings.set(testId, { id: bookingid, authHeaders, deleted: false });
+  }
+  expect(response.status()).toBe(200);
+  expect(bookingid).toBeGreaterThan(0);
+  return bookingid;
+}
+
+test.describe("Restful Booker API", () => {
+  test.afterEach(async ({ request }, testInfo) => {
+    const created = createdBookings.get(testInfo.testId);
+    createdBookings.delete(testInfo.testId);
+    if (created && !created.deleted) {
+      const response = await request.delete(`${baseURL}/booking/${created.id}`, {
+        headers: created.authHeaders,
+      });
+      expect([200, 201, 404]).toContain(response.status());
+    }
+  });
+
+  test("should complete the booking lifecycle", async ({ request }, testInfo) => {
+    const authHeaders = await authenticate(request);
+    const bookingid = await registerBooking(request, testInfo.testId, authHeaders);
 
     const getCreated = await request.get(`${baseURL}/booking/${bookingid}`, {
       headers,
@@ -68,6 +96,7 @@ test.describe("Restful Booker API", () => {
       { headers: authHeaders },
     );
     expect([200, 201]).toContain(deleteResponse.status());
+    createdBookings.get(testInfo.testId)!.deleted = true;
     const getDeleted = await request.get(`${baseURL}/booking/${bookingid}`, {
       headers,
     });
@@ -95,34 +124,13 @@ test.describe("Restful Booker API", () => {
     expect([400, 500]).toContain(response.status());
   });
 
-  test("rejects a booking update without an auth token", async ({
-    request,
-  }) => {
-    const createResponse = await request.post(`${baseURL}/booking`, {
-      headers,
-      data: booking,
-    });
-    expect(createResponse.status()).toBe(200);
-    const { bookingid } = (await createResponse.json()) as {
-      bookingid: number;
-    };
+  test("rejects a booking update without an auth token", async ({ request }, testInfo) => {
+    const authHeaders = await authenticate(request);
+    const bookingid = await registerBooking(request, testInfo.testId, authHeaders);
     const response = await request.put(`${baseURL}/booking/${bookingid}`, {
       headers,
       data: booking,
     });
     expect(response.status()).toBe(403);
-    const authResponse = await request.post(`${baseURL}/auth`, {
-      headers,
-      data: {
-        username: process.env.BOOKER_USERNAME ?? "admin",
-        password: process.env.BOOKER_PASSWORD ?? "password123",
-      },
-    });
-    expect(authResponse.status()).toBe(200);
-    const { token } = (await authResponse.json()) as { token: string };
-    const cleanup = await request.delete(`${baseURL}/booking/${bookingid}`, {
-      headers: { ...headers, Cookie: `token=${token}` },
-    });
-    expect([200, 201]).toContain(cleanup.status());
   });
 });

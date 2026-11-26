@@ -10,7 +10,7 @@ export class ProductPage {
     this.page = page;
     this.productName = name;
     // Sauce Demo renders the detail title as a labeled container, not a heading.
-    this.productTitle = page.locator('//*[@data-test="inventory-item-name"]');
+    this.productTitle = page.getByTestId("inventory-item-name");
     this.addToCartButton = page.getByRole("button", { name: "Add to cart" });
   }
 

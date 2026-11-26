@@ -13,7 +13,7 @@ export class CheckoutPage {
     this.firstName = page.getByLabel("First Name");
     this.lastName = page.getByLabel("Last Name");
     this.postalCode = page.getByLabel("Zip/Postal Code");
-    this.errorMessage = page.locator('//*[@data-test="error"]');
+    this.errorMessage = page.getByTestId("error");
     this.summarySubtotal = page.getByTestId("subtotal-label");
     this.summaryTax = page.getByTestId("tax-label");
     this.summaryTotal = page.getByTestId("total-label");
