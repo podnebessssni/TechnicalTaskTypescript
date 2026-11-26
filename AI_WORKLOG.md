@@ -10,6 +10,7 @@ The repository guidance is in [AGENTS.md](AGENTS.md): use typed Playwright tests
 2. “Use the Page Object Model when creating the Playwright UI tests: keep page locators and page interactions in page classes, and let tests describe the scenarios.”
 3. “Review the scenarios for coverage gaps, nondeterministic selectors, expected statuses, and cleanup of test-created data.”
 4. “Document only bugs actually reproduced; distinguish unverified assumptions and third-party service limitations.”
+5. “Add a text-to-test pipeline that asks an LLM for a constrained scenario plan, compiles it into a Playwright test using the existing Page Objects, and runs that generated test.”
 
 ## Agent mistakes caught during review
 
@@ -18,10 +19,11 @@ The repository guidance is in [AGENTS.md](AGENTS.md): use typed Playwright tests
 3. The first CI draft used `npm ci` but the repository had no lockfile. Review caught that mismatch; CI and the setup instructions now use `npm install` until a lockfile is generated.
 4. The first page objects assumed the older Sauce Demo markup, where product names and the cart were links. The supplied Playwright error context showed the live page exposes product detail as a button named `View details for …` and the cart as a button named `Cart, empty`. I updated those two selectors to match the observed accessible names.
 5. The initial `AGENTS.md` did not give the agent explicit test-design guidance. It was expanded to include techniques such as equivalence partitioning, boundary value analysis, decision tables, state transitions, negative testing, pairwise testing, and error guessing.
+6. A direct “LLM writes TypeScript source” design would let model output execute arbitrary code. The pipeline instead validates a restricted JSON action/assertion plan and compiles it locally from fixed templates.
 
 ## Validation status
 
-The user supplied a live UI run showing five selector timeouts. The page snapshot confirmed the current Sauce Demo semantic roles, and the two stale selectors were updated accordingly. I have not rerun the suite after this change, so the fix remains to be confirmed by a new run. The API response-code assumptions and current service availability also still need confirmation. No product bug is claimed without reproduction.
+The UI test suite has not been rerun after the latest locator fixes. The generation script passes Node's syntax check, but has not been invoked against a configured LLM endpoint or live Sauce Demo in this workspace; the three sample inputs are provided for that run. Product defect reports are listed separately in `BUGS.md` with their reported evidence/status.
 
 ## UI page object structure
 

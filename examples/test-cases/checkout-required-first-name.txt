@@ -1,0 +1,11 @@
+Title: Checkout requires a first name
+
+Steps:
+1. Log in as standard_user.
+2. Add Sauce Labs Backpack to the cart.
+3. Open the cart and start checkout.
+4. Leave First Name empty, enter User for Last Name and 10001 for ZIP/Postal Code.
+5. Click Continue.
+
+Expected result:
+The checkout page shows an error containing "First Name is required".

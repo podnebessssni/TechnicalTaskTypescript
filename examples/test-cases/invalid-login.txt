@@ -1,0 +1,9 @@
+Title: Invalid credentials show a login error
+
+Steps:
+1. Open Sauce Demo.
+2. Enter username invalid_user and password wrong_password.
+3. Click Login.
+
+Expected result:
+The login page shows an error containing "Username and password do not match" and does not open the inventory.

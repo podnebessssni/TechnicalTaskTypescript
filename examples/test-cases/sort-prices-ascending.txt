@@ -1,0 +1,8 @@
+Title: Sort products by price ascending
+
+Steps:
+1. Log in as standard_user.
+2. Sort the catalog by price from low to high.
+
+Expected result:
+The displayed product prices are ordered from lowest to highest.

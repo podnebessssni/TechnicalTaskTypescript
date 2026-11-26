@@ -35,7 +35,7 @@ Sauce Demo defaults to `standard_user` / `secret_sauce`. Override with `SAUCE_US
 
 The API flow uses a unique last name per run and cleans up the booking created by the unauthenticated-update case after asserting the authorization failure.
 
-The UI suite uses page objects in `tests/ui/pages/`; scenario tests focus on actions and expectations. The pre-refactor UI spec is preserved as `tests/ui/saucedemo.spec.before-pom.ts.txt` for comparison or manual restoration. It is a `.txt` file so Playwright does not execute it.
+The UI suite uses page objects in `tests/ui/pages/`; scenario tests focus on actions and expectations.
 
 ## CI
 
@@ -48,3 +48,33 @@ This is a focused happy-path and boundary suite, not exhaustive coverage. It doe
 ## Bug reports
 
 See [BUGS.md](BUGS.md) for the bug reports and their current status.
+
+## Bonus: text-to-Playwright pipeline
+
+The generator accepts a plain-text Sauce Demo UI case, asks an OpenAI-compatible chat-completions endpoint for a constrained JSON plan, compiles that plan into TypeScript using the existing Page Objects, and runs the generated test. The model does not return executable source code; the local compiler only supports a fixed list of actions and assertions. Unsupported cases are rejected instead of being guessed.
+
+Configure a model and API key in the shell. Do not commit the key:
+
+```powershell
+$env:LLM_MODEL = "your-model-name"
+$env:LLM_API_KEY = "your-api-key"
+# Optional for a compatible provider or local model server:
+$env:LLM_BASE_URL = "https://your-provider.example/v1"
+npm run generate:test -- examples/test-cases/checkout-required-first-name.txt
+```
+
+`LLM_BASE_URL` defaults to `https://api.openai.com/v1`. The script uses Node's built-in `fetch`, so it adds no model SDK dependency. For a local OpenAI-compatible server on `localhost`, the API key can be omitted. The configured endpoint must support `POST /chat/completions`.
+
+For Bash, export the same variables with `export LLM_MODEL=...` and `export LLM_API_KEY=...` before running the npm command.
+
+The script writes both `generated-tests/<case-name>.spec.ts` and the model's validated plan as `generated-tests/<case-name>.plan.json`. It then runs only that spec using `playwright.generated.config.ts`; generated specs do not run as part of the regular `npm test` suite. Their HTML report is written under `playwright-report/generated` and can be opened with `npx playwright show-report playwright-report/generated`.
+
+### Example cases
+
+Sample inputs are in `examples/test-cases/`:
+
+- `invalid-login.txt` — invalid credentials and login error
+- `checkout-required-first-name.txt` — empty required checkout field
+- `sort-prices-ascending.txt` — catalog sort behavior
+
+Each invocation produces the generated plan, TypeScript test, and actual Playwright pass/fail result. These examples have not been generated or run in this workspace because doing so requires an LLM endpoint/key and access to Sauce Demo. Do not mark them passed until the generated test has run successfully; record any manual changes and rerun result alongside that example.
