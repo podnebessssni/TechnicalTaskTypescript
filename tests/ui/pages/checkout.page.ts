@@ -5,12 +5,18 @@ export class CheckoutPage {
   readonly lastName: Locator;
   readonly postalCode: Locator;
   readonly errorMessage: Locator;
+  readonly summarySubtotal: Locator;
+  readonly summaryTax: Locator;
+  readonly summaryTotal: Locator;
 
   constructor(private readonly page: Page) {
     this.firstName = page.getByLabel("First Name");
     this.lastName = page.getByLabel("Last Name");
     this.postalCode = page.getByLabel("Zip/Postal Code");
     this.errorMessage = page.locator('//*[@data-test="error"]');
+    this.summarySubtotal = page.getByTestId("subtotal-label");
+    this.summaryTax = page.getByTestId("tax-label");
+    this.summaryTotal = page.getByTestId("total-label");
   }
 
   async continue(firstName?: string, lastName?: string, postalCode?: string) {
@@ -24,10 +30,12 @@ export class CheckoutPage {
     await expect(this.errorMessage).toContainText("First Name is required");
   }
 
-  async expectSummary() {
-    await expect(this.page.locator("//*[@class='summary_info']")).toContainText(
-      "Total:",
-    );
+  async expectSummary(subtotalCents: number) {
+    const taxCents = Math.round(subtotalCents * 0.08);
+    const totalCents = subtotalCents + taxCents;
+    await expect(this.summarySubtotal).toHaveText(`Item total: ${this.formatPrice(subtotalCents)}`);
+    await expect(this.summaryTax).toHaveText(`Tax: ${this.formatPrice(taxCents)}`);
+    await expect(this.summaryTotal).toHaveText(`Total: ${this.formatPrice(totalCents)}`);
   }
 
   async finish() {
@@ -39,5 +47,9 @@ export class CheckoutPage {
 
   async cancel() {
     await this.page.getByRole("button", { name: "Cancel" }).click();
+  }
+
+  private formatPrice(cents: number) {
+    return `$${(cents / 100).toFixed(2)}`;
   }
 }

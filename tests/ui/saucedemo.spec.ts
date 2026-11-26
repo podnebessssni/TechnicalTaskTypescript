@@ -60,11 +60,12 @@ test.describe("Sauce Demo", () => {
 
     await login.open();
     await login.login();
+    const backpackPriceCents = await inventory.getProductPrice(backpack);
     await inventory.addProduct(backpack);
     await inventory.openCart();
     await cart.checkout();
     await checkout.continue("Test", "User", "10001");
-    await checkout.expectSummary();
+    await checkout.expectSummary(backpackPriceCents);
     await checkout.finish();
   });
 

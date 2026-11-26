@@ -45,6 +45,14 @@ export class InventoryPage {
     return prices.map((price) => Number(price.replace("$", "")));
   }
 
+  async getProductPrice(name: string) {
+    const priceText = await this.productCards
+      .filter({ hasText: name })
+      .locator('[data-test="inventory-item-price"]')
+      .innerText();
+    return Math.round(Number(priceText.replace("$", "")) * 100);
+  }
+
   async openCart() {
     await this.cartLink.click();
   }

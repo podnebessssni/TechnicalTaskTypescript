@@ -185,6 +185,7 @@ function compilePlan(testPlan) {
     '  const inventory = new InventoryPage(page);',
     '  const cart = new CartPage(page);',
     '  const checkout = new CheckoutPage(page);',
+    '  const expectedProductPricesCents: number[] = [];',
     '  let product: ProductPage | undefined;',
     '',
   ];
@@ -197,7 +198,10 @@ function compilePlan(testPlan) {
           lines.push(`  await login.login(${action.username === undefined ? 'undefined' : quote(action.username)}, ${action.password === undefined ? 'undefined' : quote(action.password)});`);
         } else lines.push('  await login.login();');
         break;
-      case 'add_product': lines.push(`  await inventory.addProduct(${quote(action.name)});`); break;
+      case 'add_product':
+        lines.push(`  expectedProductPricesCents.push(await inventory.getProductPrice(${quote(action.name)}));`);
+        lines.push(`  await inventory.addProduct(${quote(action.name)});`);
+        break;
       case 'open_product':
         lines.push(`  await inventory.openProduct(${quote(action.name)});`);
         lines.push(`  product = new ProductPage(page, ${quote(action.name)});`);
@@ -234,7 +238,12 @@ function compilePlan(testPlan) {
       case 'login_error': lines.push(`  await login.expectLoginError(${quote(assertion.text)});`); break;
       case 'checkout_error': lines.push(`  await expect(checkout.errorMessage).toContainText(${quote(assertion.text)});`); break;
       case 'inventory_not_opened': lines.push('  await login.expectInventoryNotOpened();'); break;
-      case 'checkout_summary': lines.push('  await checkout.expectSummary();'); break;
+      case 'checkout_summary': {
+        if (!testPlan.actions.some((action) => action.type === 'add_product')) throw new Error('checkout_summary requires at least one add_product action.');
+        lines.push('  const expectedSubtotalCents = expectedProductPricesCents.reduce((sum, price) => sum + price, 0);');
+        lines.push('  await checkout.expectSummary(expectedSubtotalCents);');
+        break;
+      }
       case 'order_confirmation':
         lines.push('  // CheckoutPage.finish() asserts the order confirmation after clicking Finish.');
         if (!testPlan.actions.some((action) => action.type === 'finish_checkout')) {
